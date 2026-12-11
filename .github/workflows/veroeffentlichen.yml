@@ -1,0 +1,36 @@
+# Veröffentlicht nur den Härtegrad unter https://flexi-blip.github.io/bierpong-einstellung/einstellung.json
+#
+# Diese Adresse gehört zur selben Website wie das Spiel. Deshalb kommt dort nichts hin, was im Repository liegt:
+# Der Ablauf liest einstellung.json und schreibt selbst einen der drei erlaubten Werte in eine neue Datei.
+# Der Admin-Schlüssel des Spiels darf Dateien in diesem Repository ändern, aber nicht diesen Ablauf.
+name: Härtegrad veröffentlichen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  veroeffentlichen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - name: Nur einen der drei erlaubten Werte übernehmen
+        run: |
+          mkdir seite
+          case "$(jq -r '.stufe' einstellung.json 2>/dev/null)" in
+            entspannt) echo '{"stufe":"entspannt"}' > seite/einstellung.json ;;
+            eskalativ) echo '{"stufe":"eskalativ"}' > seite/einstellung.json ;;
+            *) echo '{"stufe":"normal"}' > seite/einstellung.json ;;
+          esac
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: seite
+      - uses: actions/deploy-pages@v5
